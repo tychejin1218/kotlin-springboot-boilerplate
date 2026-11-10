@@ -1,4 +1,5 @@
-# Java 보일러플레이트 compose 와 동시에 띄울 수 있도록 호스트 포트를 비켜 둔다
+# Java 보일러플레이트와 같은 호스트 포트를 쓴다. 두 프로젝트는 MySQL·Redis·MailHog·MinIO 를 같이 쓰므로
+# 둘 중 한쪽 compose 만 띄운다 (Java 쪽이 이미 떠 있으면 이 파일의 인프라는 띄우지 않는다)
 # docker compose up -d                        : 인프라 (MySQL, Redis, MailHog, MinIO)
 # docker compose --profile app up -d --build  : 인프라 + 앱 컨테이너
 # docker compose --profile monitoring up -d   : 인프라 + Prometheus(9190), Grafana(3001)
@@ -35,7 +36,7 @@ services:
       MYSQL_USER: boilerplate
       MYSQL_PASSWORD: boilerplate
     ports:
-      - "3307:3306"
+      - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql  # 최초 실행 시에만 적용
@@ -45,7 +46,7 @@ services:
     image: redis:7.0
     container_name: kotlin-boilerplate-redis
     ports:
-      - "6380:6379"
+      - "6379:6379"
     volumes:
       - redis_data:/data
 
@@ -53,8 +54,8 @@ services:
     image: mailhog/mailhog
     container_name: kotlin-boilerplate-mailhog
     ports:
-      - "1026:1025"  # SMTP
-      - "8026:8025"  # 웹 UI (http://localhost:8026)
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # 웹 UI (http://localhost:8025)
 
   # [예제: file-upload] 파일 업로드 예제를 지우면 minio 서비스와 minio_data 볼륨도 지운다
   minio:
@@ -65,8 +66,8 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "9010:9000"  # S3 API
-      - "9011:9001"  # 웹 콘솔 (http://localhost:9011)
+      - "9000:9000"  # S3 API
+      - "9001:9001"  # 웹 콘솔 (http://localhost:9001)
     volumes:
       - minio_data:/data
     command: server /data --console-address ":9001"

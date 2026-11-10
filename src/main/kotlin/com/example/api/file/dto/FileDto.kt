@@ -6,9 +6,9 @@ import io.swagger.v3.oas.annotations.media.Schema
 data class PresignedUrlResponse(
     @Schema(
         description = "파일 업로드용 Presigned URL (이 주소로 파일을 PUT 한다)",
-        example = "http://localhost:9010/boilerplate-bucket/uuid/image.png?X-Amz-Algorithm=...",
+        example = "http://localhost:9000/boilerplate-bucket/uuid/image.png?X-Amz-Algorithm=...",
     )
     val presignedUrl: String,
-    @Schema(description = "업로드 후 저장할 파일 URL", example = "http://localhost:9010/boilerplate-bucket/uuid/image.png")
+    @Schema(description = "업로드 후 저장할 파일 URL", example = "http://localhost:9000/boilerplate-bucket/uuid/image.png")
     val objectUrl: String,
 )

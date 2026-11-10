@@ -13,7 +13,7 @@ class FileServiceTest {
         S3Properties(
             region = "us-east-1",
             bucketName = "test-bucket",
-            endpoint = "http://localhost:9010",
+            endpoint = "http://localhost:9000",
             accessKey = "minioadmin",
             secretKey = "minioadmin",
         )
@@ -26,10 +26,10 @@ class FileServiceTest {
     fun `이미지면 서명된 업로드 URL 과 쿼리 없는 저장 URL 을 돌려준다`() {
         val response = fileService.getPresignedUrl("photo.png", "image/png")
 
-        assertThat(response.presignedUrl).startsWith("http://localhost:9010/test-bucket/").contains("X-Amz-Signature=")
+        assertThat(response.presignedUrl).startsWith("http://localhost:9000/test-bucket/").contains("X-Amz-Signature=")
         assertThat(
             response.objectUrl,
-        ).startsWith("http://localhost:9010/test-bucket/").endsWith("/photo.png").doesNotContain("?")
+        ).startsWith("http://localhost:9000/test-bucket/").endsWith("/photo.png").doesNotContain("?")
     }
 
     @Test

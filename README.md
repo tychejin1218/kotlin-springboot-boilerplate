@@ -111,14 +111,15 @@ Controller → Service → Repository (Spring Data JPA + Kotlin JDSL) → Databa
 docker compose up -d
 ```
 
-Java 보일러플레이트 compose 와 동시에 띄울 수 있도록 호스트 포트를 비켜 두었습니다.
+Java 보일러플레이트와 같은 포트를 씁니다. 두 프로젝트는 MySQL·Redis·MailHog·MinIO 를 같이 쓰므로 **둘 중 한쪽 compose 만** 띄웁니다.
+Java 쪽 컨테이너가 이미 떠 있으면 이 단계는 건너뛰고 바로 실행하면 됩니다. 스키마(`docker/init.sql`)와 시드 데이터, 로컬 JWT 키가 같아서 FE 를 어느 서버에 붙여도 같은 데이터가 보입니다.
 
 | 컨테이너 | 포트 | 접속 정보 |
 |---------|------|---------|
-| MySQL 8.0 | 3307 | DB: `boilerplate_db`, User: `boilerplate`, PW: `boilerplate` |
-| Redis 7.0 | 6380 | 인증 없음 |
-| MailHog | SMTP 1026, 웹 8026 | 받은 메일: http://localhost:8026 |
-| MinIO | API 9010, 콘솔 9011 | `minioadmin` / `minioadmin` (콘솔: http://localhost:9011) |
+| MySQL 8.0 | 3306 | DB: `boilerplate_db`, User: `boilerplate`, PW: `boilerplate` |
+| Redis 7.0 | 6379 | 인증 없음 |
+| MailHog | SMTP 1025, 웹 8025 | 받은 메일: http://localhost:8025 |
+| MinIO | API 9000, 콘솔 9001 | `minioadmin` / `minioadmin` (콘솔: http://localhost:9001) |
 
 ### 3. 애플리케이션 실행
 

@@ -62,7 +62,7 @@ data class TodoCreateRequest(
 data class TodoImageUpdateRequest(
     @Schema(
         description = "Presigned URL 로 업로드한 파일의 objectUrl",
-        example = "http://localhost:9010/boilerplate-bucket/uuid/image.png",
+        example = "http://localhost:9000/boilerplate-bucket/uuid/image.png",
     )
     @NotBlank(message = "이미지 URL을 입력해주세요.")
     @Size(max = 500, message = "이미지 URL은 500자 이내여야 합니다.")
@@ -79,7 +79,7 @@ data class TodoResponse(
     val completed: Boolean,
     @Schema(
         description = "첨부 이미지 URL [예제: file-upload]",
-        example = "http://localhost:9010/boilerplate-bucket/uuid/image.png",
+        example = "http://localhost:9000/boilerplate-bucket/uuid/image.png",
     )
     val imageUrl: String? = null,
 )

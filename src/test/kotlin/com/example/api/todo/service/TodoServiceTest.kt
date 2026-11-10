@@ -115,10 +115,10 @@ class TodoServiceTest {
             todoService.updateTodoImage(
                 MEMBER_ID,
                 1,
-                TodoImageUpdateRequest("http://localhost:9010/bucket/a.png"),
+                TodoImageUpdateRequest("http://localhost:9000/bucket/a.png"),
             )
 
-        assertThat(response.imageUrl).isEqualTo("http://localhost:9010/bucket/a.png")
+        assertThat(response.imageUrl).isEqualTo("http://localhost:9000/bucket/a.png")
     }
 
     @Test
