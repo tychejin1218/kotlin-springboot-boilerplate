@@ -5,8 +5,8 @@ import com.example.api.common.type.ApiStatus
 import com.example.api.config.aws.S3Config
 import com.example.api.config.aws.S3Properties
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class FileServiceTest {
     private val properties =
@@ -41,9 +41,8 @@ class FileServiceTest {
 
     @Test
     fun `이미지가 아니면 FILE_CONTENT_TYPE_INVALID`() {
-        assertThatThrownBy { fileService.getPresignedUrl("a.html", "text/html") }
-            .isInstanceOfSatisfying(ApiException::class.java) {
-                assertThat(it.apiStatus).isEqualTo(ApiStatus.FILE_CONTENT_TYPE_INVALID)
-            }
+        val e = assertThrows<ApiException> { fileService.getPresignedUrl("a.html", "text/html") }
+
+        assertThat(e.apiStatus).isEqualTo(ApiStatus.FILE_CONTENT_TYPE_INVALID)
     }
 }

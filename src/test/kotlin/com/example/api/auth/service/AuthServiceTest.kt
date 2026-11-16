@@ -13,9 +13,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.test.util.ReflectionTestUtils
 
@@ -93,11 +92,9 @@ class AuthServiceTest {
 
     private fun assertApiStatus(
         expected: ApiStatus,
-        call: ThrowingCallable,
+        call: () -> Unit,
     ) {
-        assertThatThrownBy(call).isInstanceOfSatisfying(ApiException::class.java) {
-            assertThat(it.apiStatus).isEqualTo(expected)
-        }
+        assertThat(assertThrows<ApiException>(call).apiStatus).isEqualTo(expected)
     }
 
     companion object {

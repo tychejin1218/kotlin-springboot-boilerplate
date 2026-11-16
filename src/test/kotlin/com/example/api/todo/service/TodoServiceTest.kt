@@ -19,8 +19,8 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
@@ -41,7 +41,7 @@ class TodoServiceTest {
         }
 
     @Test
-    fun `목록 조회는 회원 이메일과 상태 필터, 정렬을 리포지토리 조건으로 바꿔 넘긴다`() {
+    fun `목록 조회는 회원 번호와 상태 필터, 정렬을 리포지토리 조건으로 바꿔 넘긴다`() {
         val pageable = slot<Pageable>()
         every { todoRepository.findTodoPage(MEMBER_ID, false, capture(pageable)) } answers {
             PageImpl(listOf(todo(1, "a")), pageable.captured, 1)
@@ -61,10 +61,9 @@ class TodoServiceTest {
     fun `없거나 다른 회원의 할 일을 조회하면 TODO_NOT_FOUND 예외가 발생한다`() {
         every { todoRepository.findByIdAndMemberId(99, MEMBER_ID) } returns null
 
-        assertThatThrownBy { todoService.getTodo(MEMBER_ID, 99) }
-            .isInstanceOfSatisfying(ApiException::class.java) {
-                assertThat(it.apiStatus).isEqualTo(ApiStatus.TODO_NOT_FOUND)
-            }
+        val e = assertThrows<ApiException> { todoService.getTodo(MEMBER_ID, 99) }
+
+        assertThat(e.apiStatus).isEqualTo(ApiStatus.TODO_NOT_FOUND)
     }
 
     @Test
@@ -84,10 +83,9 @@ class TodoServiceTest {
     fun `탈퇴한 회원이 생성하면 AUTH_UNAUTHORIZED 예외가 발생한다`() {
         every { memberRepository.findById(MEMBER_ID) } returns Optional.empty()
 
-        assertThatThrownBy { todoService.insertTodo(MEMBER_ID, TodoCreateRequest("스프링 공부")) }
-            .isInstanceOfSatisfying(ApiException::class.java) {
-                assertThat(it.apiStatus).isEqualTo(ApiStatus.AUTH_UNAUTHORIZED)
-            }
+        val e = assertThrows<ApiException> { todoService.insertTodo(MEMBER_ID, TodoCreateRequest("스프링 공부")) }
+
+        assertThat(e.apiStatus).isEqualTo(ApiStatus.AUTH_UNAUTHORIZED)
     }
 
     @Test

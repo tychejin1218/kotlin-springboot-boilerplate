@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.queryForObject
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 
@@ -21,7 +22,7 @@ class MainDataSourceConfigTest
         @Test
         fun `readOnly 트랜잭션은 Reader 풀의 커넥션을 사용한다`() {
             transaction(readOnly = true) {
-                jdbcTemplate.queryForObject("SELECT 1", Int::class.java)
+                jdbcTemplate.queryForObject<Int>("SELECT 1")
 
                 assertThat(reader.hikariPoolMXBean.activeConnections).isEqualTo(1)
                 assertThat(writer.hikariPoolMXBean.activeConnections).isZero()
@@ -31,7 +32,7 @@ class MainDataSourceConfigTest
         @Test
         fun `일반 트랜잭션은 Writer 풀의 커넥션을 사용한다`() {
             transaction(readOnly = false) {
-                jdbcTemplate.queryForObject("SELECT 1", Int::class.java)
+                jdbcTemplate.queryForObject<Int>("SELECT 1")
 
                 assertThat(writer.hikariPoolMXBean.activeConnections).isEqualTo(1)
                 assertThat(reader.hikariPoolMXBean.activeConnections).isZero()

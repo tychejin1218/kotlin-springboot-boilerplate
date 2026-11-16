@@ -14,8 +14,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.test.util.ReflectionTestUtils
 import java.time.Duration
 import java.time.Instant
@@ -103,9 +103,7 @@ class TokenServiceTest {
     }
 
     private fun assertRefreshInvalid(call: () -> Unit) {
-        assertThatThrownBy(call).isInstanceOfSatisfying(ApiException::class.java) {
-            assertThat(it.apiStatus).isEqualTo(ApiStatus.AUTH_REFRESH_TOKEN_INVALID)
-        }
+        assertThat(assertThrows<ApiException>(call).apiStatus).isEqualTo(ApiStatus.AUTH_REFRESH_TOKEN_INVALID)
     }
 
     companion object {
