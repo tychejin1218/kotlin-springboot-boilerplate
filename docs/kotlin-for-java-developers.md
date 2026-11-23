@@ -2,6 +2,9 @@
 
 Java(Spring) 개발자가 이 프로젝트에서 Kotlin 으로 개발할 때 알아야 할 것을 정리한다.
 프로젝트 규칙 요약은 [CLAUDE.md](../CLAUDE.md), 여기서는 "왜 그렇게 쓰는지"와 Java 와 다르게 동작해서 실수하기 쉬운 부분을 다룬다.
+이 프로젝트 코드를 요청 흐름 순서로 따라가는 설명은 [코드 투어](code-tour.md)에 있다.
+
+> 예제 코드는 실제 소스에서 가져온다. 소스의 이름·시그니처가 바뀌면 이 문서의 예제도 함께 고친다.
 
 목차
 
@@ -30,6 +33,8 @@ Java(Spring) 개발자가 이 프로젝트에서 Kotlin 으로 개발할 때 알
 | `public` (명시) | 생략 (기본이 `public`) | Java 의 package-private 은 없음. 대신 `internal`(모듈 범위) |
 | `static` 메서드·상수 | top-level 함수, `companion object`, `const val` | |
 | `void` | `Unit` (생략 가능) | |
+| 생성자 본문 | `init { }` 블록, 프로퍼티 선언과 함께 초기화 | `private val key = Keys.hmacShaKeyFor(...)` |
+| `a.compareTo(b) > 0` | `a > b` | `Comparable` 이면 비교 연산자를 쓸 수 있다 (`remaining > Duration.ZERO`) |
 | `Object` | `Any` | |
 | `instanceof` + 캐스트 | `is` (스마트 캐스트) | `if (x is String) x.length` — 캐스트 불필요 |
 | `(String) x` | `x as String` / `x as? String` | `as?` 는 실패 시 `null` |
@@ -40,8 +45,9 @@ Java(Spring) 개발자가 이 프로젝트에서 Kotlin 으로 개발할 때 알
 | `for (int i = 0; i < n; i++)` | `for (i in 0 until n)` / `repeat(n) { }` | |
 | `throws IOException` | 없음 | Kotlin 에는 checked exception 이 없다 |
 | `new Foo()` | `Foo()` | `new` 키워드 없음 |
-| `Foo.class` | `Foo::class` (KClass), `Foo::class.java` (Class) | Spring API 는 대부분 `Class` 를 받는다 |
+| `Foo.class` | `Foo::class` (KClass), `Foo::class.java` (Class) | reified 확장 함수가 있으면 `foo<Foo>()` 로 쓴다 (8장) |
 | `String[] args` | `Array<String>` | `vararg` 로 넘길 때는 spread `*args` |
+| 어노테이션 배열 `@X({A.class, B.class})` | `@X(A::class, B::class)`, 이름 있는 속성은 `[ ]` | `value` 는 vararg 처럼 나열, `@Cacheable(cacheNames = [CacheConfig.TODO_LIST])` |
 | 세미콜론 | 생략 | |
 
 ```kotlin
@@ -80,7 +86,10 @@ Todo todo = todoRepository.findById(id).orElseThrow(() -> new ApiException(...))
 
 ```kotlin
 // Kotlin — Spring Data 가 제공하는 확장 함수 findByIdOrNull 사용
-val todo = todoRepository.findByIdOrNull(id) ?: throw ApiException(ApiStatus.NOT_FOUND)
+val member = memberRepository.findByIdOrNull(id) ?: throw ApiException(ApiStatus.MEMBER_NOT_FOUND)
+
+// 직접 만든 조회 메서드는 처음부터 nullable 로 선언한다 (TodoRepository)
+val todo = todoRepository.findByIdAndMemberId(id, memberId) ?: throw ApiException(ApiStatus.TODO_NOT_FOUND)
 ```
 
 `throw` 와 `return` 도 식이라서 `?:` 오른쪽에 바로 쓸 수 있다.
@@ -94,7 +103,19 @@ val todo = todoRepository.findByIdOrNull(id) ?: throw ApiException(ApiStatus.NOT
 | 인자 검증 | `requireNotNull(x)`, `require(조건)` → `IllegalArgumentException` |
 | null 이 아닐 때만 실행 | `x?.let { ... }` |
 
-예: 저장 전 엔티티는 `id` 가 `null` 이므로 응답 변환 시 `checkNotNull` 을 쓴다 ([TodoDto.kt](../src/main/kotlin/com/example/api/todo/dto/TodoDto.kt)).
+예: 저장 전 엔티티는 `id` 가 `null` 이다. 저장된 엔티티의 `id` 는 [BaseAudit](../src/main/kotlin/com/example/api/domain/entity/BaseAudit.kt) 의 `requireId()`(내부에서 `checkNotNull`)로 꺼낸다 ([TodoDto.kt](../src/main/kotlin/com/example/api/todo/dto/TodoDto.kt)의 `toResponse`).
+
+`?.` 를 이어 쓰면 null 검사 `if` 없이 "중간에 하나라도 없으면 null" 을 표현할 수 있다. `takeIf { 조건 }` 은 조건이 참이면 자신, 거짓이면 null 이다(`takeUnless` 는 반대).
+
+```kotlin
+// JwtAuthenticationFilter: 헤더가 없거나 "Bearer " 로 시작하지 않으면 null
+request.getHeader(HttpHeaders.AUTHORIZATION)
+    ?.takeIf { it.startsWith(BEARER_PREFIX) }
+    ?.removePrefix(BEARER_PREFIX)
+
+// TokenService: 값이 없으면 함수를 바로 끝낸다 (early return)
+val jti = claims.id ?: return
+```
 
 ### 플랫폼 타입 (Java 코드를 호출할 때)
 
@@ -201,13 +222,12 @@ fun handle(r: PaymentResult) = when (r) {
 ```kotlin
 class ApiException(
     val apiStatus: ApiStatus,
-    val httpStatus: HttpStatus = apiStatus.httpStatus,   // 다른 파라미터를 기본값으로 쓸 수 있다
-    message: String = apiStatus.message,
+    message: String = apiStatus.message,   // 앞 파라미터를 기본값에 쓸 수 있다
     cause: Throwable? = null,
 ) : RuntimeException(message, cause)
 
-throw ApiException(ApiStatus.NOT_FOUND)
-throw ApiException(ApiStatus.CUSTOM_EXCEPTION, message = "상세 메시지")
+throw ApiException(ApiStatus.TODO_NOT_FOUND)
+throw ApiException(ApiStatus.SYSTEM_CUSTOM_EXCEPTION, message = "상세 메시지")
 ```
 
 Java 의 오버로딩 생성자 여러 개, `@Builder` 가 모두 필요 없다.
@@ -238,6 +258,14 @@ todoRepository.findTodoPage(...).toPageResponse { it.toResponse() }
 list.map { it.title }                 // 파라미터가 하나면 it
 list.map { todo -> todo.title }
 list.filter { it.completed }.map(Todo::title)   // 함수 참조
+roles.map(::SimpleGrantedAuthority)             // 생성자 참조 (Java 의 SimpleGrantedAuthority::new)
+```
+
+메서드가 하나뿐인 인터페이스(Java 의 함수형 인터페이스)는 람다로 바로 만든다(SAM 변환). 쓰지 않는 파라미터는 `_` 로 둔다.
+
+```kotlin
+// SecurityConfig
+authenticationEntryPoint = { request, response, _ -> writeError(request, response, ApiStatus.AUTH_UNAUTHORIZED) }
 ```
 
 마지막 파라미터가 함수면 괄호 밖으로 뺀다 (trailing lambda). Kotlin DSL(Kotlin JDSL, MockMvc DSL, Gradle Kotlin DSL)이 이 문법으로 만들어졌다.
@@ -275,13 +303,16 @@ findPage(pageable) {          // findPage(pageable, { ... }) 와 같다
 ```kotlin
 val label = if (completed) "완료" else "미완료"
 
-val httpStatus = when (code) {
-    "804" -> HttpStatus.NOT_FOUND
-    in listOf("801", "901") -> HttpStatus.BAD_REQUEST
-    else -> HttpStatus.INTERNAL_SERVER_ERROR
+// ExceptionAdvice: is 는 instanceof. 분기 안에서는 그 타입으로 스마트 캐스트된다
+val apiStatus = when (ex) {
+    is MethodArgumentNotValidException -> ApiStatus.VALIDATION_METHOD_ARGUMENT_INVALID
+    is MissingServletRequestParameterException -> ApiStatus.VALIDATION_PARAMETER_MISSING
+    else -> ApiStatus.VALIDATION_MESSAGE_NOT_READABLE
 }
 
 val number = try { input.toInt() } catch (e: NumberFormatException) { 0 }
+// JwtTokenProvider.getValidClaims: 검증에 실패하면 예외 대신 null 을 돌려준다
+return try { parser.parseSignedClaims(token).payload } catch (e: JwtException) { null }
 ```
 
 인자 없는 `when` 은 if-else 체인 대신 쓴다.
@@ -289,7 +320,7 @@ val number = try { input.toInt() } catch (e: NumberFormatException) { 0 }
 ```kotlin
 when {
     value.isEmpty() -> null
-    value.length > 200 -> throw ApiException(ApiStatus.INVALID_REQUEST)
+    value.length > 200 -> throw ApiException(ApiStatus.VALIDATION_INVALID_REQUEST)
     else -> value
 }
 ```
@@ -359,7 +390,7 @@ data class TodoCreateRequest(
 `jackson-module-kotlin` 이 주 생성자·기본값·nullable 을 이해한다.
 
 - JSON 에 필드가 없으면 기본값이 쓰인다
-- 기본값 없는 non-null 프로퍼티가 JSON 에 없거나 `null` 이면 역직렬화 실패 → `HttpMessageNotReadableException`(908) 으로 응답된다. `@NotNull` 검증까지 가지 않는다는 점에 주의
+- 기본값 없는 non-null 프로퍼티가 JSON 에 없거나 `null` 이면 역직렬화 실패 → `HttpMessageNotReadableException` → `VALIDATION_MESSAGE_NOT_READABLE` 로 응답된다. `@NotNull` 검증까지 가지 않는다는 점에 주의
 - `is` 로 시작하는 Boolean 프로퍼티(`isDeleted`)는 JSON 이름이 바뀔 수 있으니 DTO 에서는 `completed` 처럼 `is` 없이 이름 짓는다
 
 ### 쿼리 파라미터 DTO
@@ -369,10 +400,12 @@ data class TodoCreateRequest(
 ### 설정 프로퍼티
 
 ```kotlin
-@ConfigurationProperties("app.jwt")
+@ConfigurationProperties("jwt")          // jwt.access-token-validity-ms → accessTokenValidityMs
 data class JwtProperties(
     val secret: String,
-    val expirationSeconds: Long = 3600,
+    val accessTokenValidityMs: Long,
+    val sessionIdleTimeoutMs: Long,
+    val sessionAbsoluteTimeoutMs: Long,
 )
 ```
 
@@ -396,10 +429,11 @@ log.info("todo 생성 id={}", todo.id)     // 문자열 템플릿 "$id" 대신 p
 @SQLRestriction("deleted_at IS NULL")
 class Todo(
     title: String,                     // 생성자 파라미터 (프로퍼티 아님)
+    member: Member,
 ) : BaseAudit() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    var id: Long? = null               // 저장 전에는 null
+    override var id: Long? = null      // 저장 전에는 null. BaseAudit 의 abstract val id 를 구현
         protected set                  // 외부에서 변경 불가
 
     @Column(name = "title", nullable = false, length = 200)
@@ -410,6 +444,11 @@ class Todo(
     var completed: Boolean = false
         protected set
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "member_id", nullable = false)
+    var member: Member = member
+        protected set
+
     fun complete() {                   // 상태 변경은 의미 있는 메서드로
         completed = true
     }
@@ -418,8 +457,8 @@ class Todo(
 
 - **`data class` 금지**: 생성된 `equals`/`hashCode` 가 모든 필드를 쓰므로 지연 로딩 프록시·영속성 컨텍스트와 충돌하고, `toString` 이 연관관계를 따라가며 순환·추가 쿼리를 일으킨다
 - `val` 대신 `var ... protected set`: Hibernate 가 값을 채워 넣어야 하고, 외부 변경은 막는다
-- `id` 는 `Long?` 이고 `= null`. `0L` 로 두면 새 엔티티인지 판단(`isNew`)이 틀어질 수 있다
-- 연관관계는 `@ManyToOne(fetch = FetchType.LAZY)` + `lateinit var` 또는 nullable 로 둔다
+- `id` 는 `Long?` 이고 `= null`. `0L` 로 두면 새 엔티티인지 판단(`isNew`)이 틀어질 수 있다. 저장된 엔티티의 id 는 `requireId()` 로 꺼낸다(`!!` 금지)
+- 연관관계는 `@ManyToOne(fetch = FetchType.LAZY)` 로 두고, 필수면 생성자로 받아 non-null(`var member: Member`), 선택이면 nullable 로 둔다
 - 컬렉션 연관관계는 `val items: MutableList<Item> = mutableListOf()` 로 두고 외부에는 `List` 로 노출한다
 
 ## 10. 테스트
@@ -433,9 +472,15 @@ class Todo(
 | `ArgumentCaptor` | `slot<T>()` + `capture(slot)` |
 | `@MockitoBean` | `@MockkBean` (springmockk) |
 | `@Autowired` 필드 | 생성자 파라미터에 `@Autowired` |
+| `assertThrows(ApiException.class, () -> ...)` | `assertThrows<ApiException> { ... }` |
+| `jdbcTemplate.queryForObject(sql, Integer.class)` | `jdbcTemplate.queryForObject<Int>(sql)` |
+| `assertThat(x).isInstanceOf(Foo.class)` | `assertIs<Foo>(x)` (kotlin.test, 이후 x 는 Foo 로 스마트 캐스트) |
+| `@WithMockUser` | `@WithLoginMember(id = 1)` (이 프로젝트의 테스트 지원 어노테이션) |
 
 ```kotlin
 @WebMvcTest(TodoController::class)
+@ImportSecurityConfig                 // 실제 SecurityConfig 를 함께 띄운다
+@WithLoginMember(id = MEMBER_ID)      // principal = LoginMember(id = 1, ...)
 class TodoControllerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
@@ -444,11 +489,11 @@ class TodoControllerTest(
 
     @Test
     fun `없는 할 일을 조회하면 404 를 반환한다`() {
-        every { todoService.getTodo(99) } throws ApiException(ApiStatus.NOT_FOUND)
+        every { todoService.getTodo(MEMBER_ID, 99) } throws ApiException(ApiStatus.TODO_NOT_FOUND)
 
         mockMvc.get("/todos/99").andExpect {
             status { isNotFound() }
-            jsonPath("$.statusCode") { value(ApiStatus.NOT_FOUND.code) }
+            jsonPath("$.statusCode") { value(ApiStatus.TODO_NOT_FOUND.code) }
         }
     }
 }
@@ -456,6 +501,7 @@ class TodoControllerTest(
 
 - Mockito 는 Kotlin 의 final 클래스·`any()` null 문제 때문에 쓰지 않는다. MockK 는 Kotlin 용으로 만들어졌다
 - `mockk<Foo>()` 는 기본이 strict: stub 하지 않은 함수를 호출하면 예외. 반환값이 상관없으면 `mockk<Foo>(relaxed = true)`
+- `Foo::class.java` 를 넘기는 Java API 는 대부분 reified 확장 함수가 있다(`assertThrows<T>`, `queryForObject<T>`, `getBeanNamesForType<T>`). import 경로가 원래 클래스와 다르므로 IDE 자동 import 를 확인한다
 - 서비스 단위 테스트는 Spring 없이 `TodoService(mockk())` 로 바로 만든다 ([TodoServiceTest.kt](../src/test/kotlin/com/example/api/todo/service/TodoServiceTest.kt))
 - `jsonPath("$.data")` 의 `$` 는 문자열 템플릿이 아니라 그대로 쓰인다(`$` 뒤에 식별자가 아니면 템플릿이 아님). 헷갈리면 `"\$.data"`
 

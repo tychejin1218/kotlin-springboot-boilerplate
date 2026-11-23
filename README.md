@@ -4,7 +4,7 @@
 [Java 보일러플레이트](https://github.com/tychejin1218/spring-react-boilerplate)(springboot-boilerplate)와 같은 기능과 API 규격을 Kotlin 컨벤션으로 다시 작성했습니다.
 JWT 인증, Redis 캐시, Read/Write DataSource 분리 등 실무 수준의 설정이 사전 구성되어 있고, `react-boilerplate` 를 그대로 붙일 수 있습니다.
 
-Java 에서 넘어왔다면 [Java 개발자를 위한 Kotlin 가이드](docs/kotlin-for-java-developers.md)를 먼저 읽어보세요.
+Java 에서 넘어왔다면 [Java 개발자를 위한 Kotlin 가이드](docs/kotlin-for-java-developers.md)를 먼저 읽어보세요. 코드를 요청 흐름 순서로 따라가려면 [코드 투어](docs/code-tour.md)를 보세요.
 
 ---
 

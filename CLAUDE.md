@@ -29,7 +29,7 @@ Controller → Service → Repository(Spring Data JPA + Kotlin JDSL) → Databas
 
 ## Kotlin 작성 규칙
 
-Java 개발자용 상세 설명은 `docs/kotlin-for-java-developers.md`. Java 보일러플레이트에서 넘어올 때 바뀌는 점:
+Java 개발자용 상세 설명은 `docs/kotlin-for-java-developers.md`, 요청 흐름 순서의 코드 설명은 `docs/code-tour.md`. 두 문서는 실제 소스를 예제로 쓰므로, 예제에 나온 클래스·함수의 이름이나 시그니처를 바꾸면 문서도 함께 고친다. Java 보일러플레이트에서 넘어올 때 바뀌는 점:
 
 | Java 보일러플레이트 | 이 프로젝트 |
 |---|---|
