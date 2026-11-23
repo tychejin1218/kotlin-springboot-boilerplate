@@ -8,10 +8,11 @@ Kotlin 문법 자체의 설명은 [Java 개발자를 위한 Kotlin 가이드](ko
 목차
 
 1. [전체 흐름](#1-전체-흐름)
-2. [예외 처리: ApiStatus · ApiException · ExceptionAdvice](#2-예외-처리-apistatus--apiexception--exceptionadvice)
-3. [보안: SecurityConfig · JwtAuthenticationFilter](#3-보안-securityconfig--jwtauthenticationfilter)
-4. [토큰: 로그인 · 재발급 · 로그아웃](#4-토큰-로그인--재발급--로그아웃)
-5. [다음에 볼 것](#5-다음에-볼-것)
+2. [nullable 타입과 null 처리](#2-nullable-타입과-null-처리)
+3. [예외 처리: ApiStatus · ApiException · ExceptionAdvice](#3-예외-처리-apistatus--apiexception--exceptionadvice)
+4. [보안: SecurityConfig · JwtAuthenticationFilter](#4-보안-securityconfig--jwtauthenticationfilter)
+5. [토큰: 로그인 · 재발급 · 로그아웃](#5-토큰-로그인--재발급--로그아웃)
+6. [다음에 볼 것](#6-다음에-볼-것)
 
 ---
 
@@ -46,11 +47,116 @@ ExceptionAdvice           예외 → ErrorResponse JSON
 
 ---
 
-## 2. 예외 처리: ApiStatus · ApiException · ExceptionAdvice
+## 2. nullable 타입과 null 처리
+
+이 프로젝트 코드에서 가장 많이 나오는 문법이다. 다른 장의 코드를 읽기 전에 먼저 본다.
+
+### 2-1. nullable 타입은 "타입", `?.`·`?:` 는 "연산자"
+
+**nullable**(널러블) 타입은 null 이 들어갈 수 있는 타입이다. 타입 이름 뒤에 `?` 를 붙인다.
+
+| 타입 | 의미 | 쓸 때 |
+|---|---|---|
+| `String` (non-null) | null 이 절대 아니다 (기본) | 바로 쓴다 |
+| `String?` (nullable) | null 일 수 있다 | **null 처리를 해야 컴파일된다** |
+
+```kotlin
+val todo: Todo? = todoRepository.findByIdAndMemberId(id, memberId)
+todo.complete()   // ❌ 컴파일 에러: null 일 수 있음
+```
+
+nullable 은 "null 이 아니라고 믿고 써도 된다"가 아니라 **"처리하고 나서 써야 한다"** 는 표시다. Java 에서 실행 중에 나던 NPE 를 컴파일 단계에서 막는다.
+
+자주 보는 한 줄은 사실 **두 가지가 합쳐진 것**이다.
+
+```kotlin
+val todo = todoRepository.findByIdAndMemberId(id, memberId)   // ① 결과 타입: Todo?
+    ?: throw ApiException(ApiStatus.TODO_NOT_FOUND)           // ② ?: 가 null 을 처리 → Todo
+todo.complete()                                               // ✅ 이제 non-null
+```
+
+| | 무엇 | 역할 |
+|---|---|---|
+| ① | 함수 호출 | nullable 을 **돌려준다**. `?` 는 이 줄이 아니라 함수 선언에 있다: `fun findByIdAndMemberId(id: Long, memberId: Long): Todo?` ([TodoRepository.kt](../src/main/kotlin/com/example/api/domain/repository/TodoRepository.kt)) |
+| ② | `?:` 연산자 | nullable 을 **처리한다**. 지나고 나면 컴파일러가 non-null 로 취급한다 |
+
+같은 `Todo?` 를 상황에 따라 다르게 처리할 수 있다. `?: throw` 는 그중 하나다.
+
+```kotlin
+val result = todoRepository.findByIdAndMemberId(id, memberId)   // Todo?
+
+val todo = result ?: throw ApiException(ApiStatus.TODO_NOT_FOUND) // 없으면 예외
+val todo = result ?: return                                        // 없으면 함수 종료
+val title = result?.title ?: "제목 없음"                           // 없으면 기본값
+if (result != null) result.complete()                              // if 안에서는 Todo (스마트 캐스트)
+```
+
+### 2-2. 어디에 `?` 를 붙이나
+
+기본은 non-null 이고, "없을 수 있다"가 의미 있을 때만 붙인다. 지역 변수는 타입 추론에 맡기므로 `?` 를 직접 쓰는 곳은 주로 선언부다.
+
+| 위치 | 예 |
+|---|---|
+| 함수 반환 타입 | `fun findByEmail(email: String): Member?` |
+| 함수 파라미터 | `fun revoke(refreshToken: String, accessToken: String?)` |
+| 엔티티 프로퍼티 (NULL 허용 컬럼, 저장 전 id) | `var imageUrl: String?`, `override var id: Long? = null` |
+| 필수가 아닌 요청 헤더 | `@RequestHeader(..., required = false) authorization: String?` |
+
+| 값이 들어오는 곳 | nullable? |
+|---|---|
+| DB 조회 결과 (없을 수 있음) | 예 |
+| DB `NOT NULL` 컬럼 | 아니오 (`var title: String`) |
+| DB `NULL` 허용 컬럼 | 예 |
+| 요청 DTO 필수 값 | 아니오. `val email: String` + `@NotBlank`. 값이 없으면 Jackson 이 실패해 400 이 된다 |
+| Java 라이브러리 반환값 | 확실하지 않으면 받을 때 `String?` 로 명시 (플랫폼 타입) |
+
+원칙: **경계(DB·외부·요청)에서 받자마자 non-null 로 바꾸고, 안쪽 로직은 non-null 로 짠다.** null 처리를 미루면 아래 코드 전부에 `?.` 가 퍼진다.
+
+### 2-3. `?.` · `takeIf` · `?:` 를 이어 쓰기
+
+[AuthService.login](../src/main/kotlin/com/example/api/auth/service/AuthService.kt)
+
+```kotlin
+val member =
+    memberRepository
+        .findByEmail(request.email)                                          // ① Member?
+        ?.takeIf { passwordEncoder.matches(request.password, it.password) }  // ② 조건이 거짓이면 null
+        ?: throw ApiException(ApiStatus.AUTH_LOGIN_FAILED)                   // ③ null 이면 예외 → Member
+```
+
+| 연산자 | 읽는 법 | 하는 일 |
+|---|---|---|
+| `?.` (safe call) | "있으면 호출" | 앞이 null 이면 호출하지 않고 null 을 넘긴다 |
+| `takeIf { }` | "조건 맞으면 그대로" | 조건이 참이면 자신, 거짓이면 null (`takeUnless` 는 반대) |
+| `?:` (엘비스) | "없으면 이거" | 앞이 null 이면 오른쪽(값·`throw`·`return`) |
+| `?.let { }` | "있으면 변환" | null 이 아닐 때만 블록을 실행하고 그 결과를 돌려준다 |
+| `!!` | "무조건 있다" | null 이면 NPE. **이 프로젝트에서 금지** |
+
+```
+이메일 없음    → ① null → ② 건너뜀 → ③ throw
+비밀번호 틀림  → ① 회원 → ② 거짓 → null → ③ throw
+정상          → ① 회원 → ② 참 → 회원 → ③ 통과
+```
+
+모든 실패가 null 하나로 모이고 마지막 `?:` 가 한 번에 처리한다. 위에서 아래로 읽다가 null 이 되면 끝까지 null 이다.
+
+| Kotlin | Java `Optional` |
+|---|---|
+| `Member?` | `Optional<Member>` |
+| `takeIf { }` | `.filter()` |
+| `?.let { }` | `.map()` |
+| `?: throw` | `.orElseThrow()` |
+| `?: 값` | `.orElse()` |
+
+같은 패턴: `JwtAuthenticationFilter.resolveToken`(헤더 → 형식 확인 → 접두어 제거), `TokenService.refresh`(회원 번호 → Redis 값 확인 → 회원 조회).
+
+---
+
+## 3. 예외 처리: ApiStatus · ApiException · ExceptionAdvice
 
 컨트롤러·서비스에는 `try-catch` 가 없다. **던지기만 하면** `ExceptionAdvice` 가 받아 JSON 으로 바꾼다.
 
-### 2-1. ApiStatus: 응답 코드 목록
+### 3-1. ApiStatus: 응답 코드 목록
 
 [ApiStatus.kt](../src/main/kotlin/com/example/api/common/type/ApiStatus.kt)
 
@@ -68,7 +174,7 @@ enum class ApiStatus(val httpStatus: HttpStatus, val message: String) {
 - enum 이름이 FE 와의 규약이다. Java 보일러플레이트와 이름을 같게 둔다
 - 코드 하나는 항상 같은 HTTP 상태로 나간다. 그래서 던지는 곳에서는 HTTP 상태를 정하지 않는다
 
-### 2-2. ApiException: 직접 던지는 예외
+### 3-2. ApiException: 직접 던지는 예외
 
 [ApiException.kt](../src/main/kotlin/com/example/api/common/exception/ApiException.kt)
 
@@ -101,7 +207,7 @@ Throwable
 
 직접 만드는 비즈니스 예외는 `RuntimeException` 을 상속하는 것이 표준이다. `@Transactional` 은 기본 설정에서 RuntimeException 이 나면 롤백한다(checked 예외는 롤백하지 않는다).
 
-### 2-3. ExceptionAdvice: 예외 → JSON
+### 3-3. ExceptionAdvice: 예외 → JSON
 
 [ExceptionAdvice.kt](../src/main/kotlin/com/example/api/common/advice/ExceptionAdvice.kt)
 
@@ -151,7 +257,7 @@ private fun respond(apiStatus: ApiStatus, request: HttpServletRequest, message: 
         .body(ErrorResponse.of(apiStatus, request.method, request.requestURI, message ?: apiStatus.message))
 ```
 
-401(로그인 안 함)과 URL 단위 403 은 컨트롤러 전에 Spring Security 가 막으므로 여기로 오지 않는다(3장).
+401(로그인 안 함)과 URL 단위 403 은 컨트롤러 전에 Spring Security 가 막으므로 여기로 오지 않는다(4장).
 
 #### 이 장의 Kotlin 문법
 
@@ -166,9 +272,9 @@ private fun respond(apiStatus: ApiStatus, request: HttpServletRequest, message: 
 
 ---
 
-## 3. 보안: SecurityConfig · JwtAuthenticationFilter
+## 4. 보안: SecurityConfig · JwtAuthenticationFilter
 
-### 3-1. SecurityConfig: 보안 규칙
+### 4-1. SecurityConfig: 보안 규칙
 
 [SecurityConfig.kt](../src/main/kotlin/com/example/api/config/security/SecurityConfig.kt)
 
@@ -195,7 +301,7 @@ http {                                   // Spring Security Kotlin DSL (import .
 - 필터 단계는 컨트롤러 밖이라 `ExceptionAdvice` 를 쓸 수 없다. `writeError` 가 같은 `ErrorResponse` 모양을 직접 쓴다
 - `@EnableMethodSecurity` 가 `@PreAuthorize("hasRole('ADMIN')")` 를 작동시킨다
 
-### 3-2. JwtAuthenticationFilter: 토큰 → 로그인 회원
+### 4-2. JwtAuthenticationFilter: 토큰 → 로그인 회원
 
 [JwtAuthenticationFilter.kt](../src/main/kotlin/com/example/api/config/security/JwtAuthenticationFilter.kt)
 
@@ -255,7 +361,7 @@ val Claims.memberId: Long?
 
 ---
 
-## 4. 토큰: 로그인 · 재발급 · 로그아웃
+## 5. 토큰: 로그인 · 재발급 · 로그아웃
 
 | | Access 토큰 | Refresh 토큰 |
 |---|---|---|
@@ -275,7 +381,7 @@ POST /auth/logout         TokenService.revoke                      Redis 삭제 
 | [TokenService.kt](../src/main/kotlin/com/example/api/auth/service/TokenService.kt) | Redis 와 함께 세션 규칙(발급·교체·폐기)을 맡는다 |
 | [JwtProperties.kt](../src/main/kotlin/com/example/api/config/jwt/JwtProperties.kt) | `jwt.*` 설정. yml 의 `access-token-validity-ms` 가 `accessTokenValidityMs` 로 들어온다 |
 
-### 4-1. 로그인: AuthService.login
+### 5-1. 로그인: AuthService.login
 
 [AuthService.kt](../src/main/kotlin/com/example/api/auth/service/AuthService.kt)
 
@@ -294,7 +400,7 @@ fun login(request: LoginRequest): TokenResponse {
 - 이메일이 없을 때와 비밀번호가 틀렸을 때 같은 코드를 써서 가입 여부를 드러내지 않는다
 - 비밀번호는 BCrypt 해시로 저장되어 있어 `==` 가 아니라 `passwordEncoder.matches` 로 비교한다
 
-### 4-2. 발급: TokenService.issue / JwtTokenProvider
+### 5-2. 발급: TokenService.issue / JwtTokenProvider
 
 ```kotlin
 fun issue(member: Member): TokenResponse {
@@ -326,7 +432,7 @@ fun getValidClaims(token: String?): Claims? {
 }
 ```
 
-### 4-3. 재발급: TokenService.refresh (Refresh Token Rotation)
+### 5-3. 재발급: TokenService.refresh (Refresh Token Rotation)
 
 ```kotlin
 val claims = jwtTokenProvider.getValidClaims(refreshToken)        // ① 서명·만료 확인
@@ -352,7 +458,7 @@ if (!redisComponent.compareAndSet(key, refreshToken, tokens.refreshToken, ttl)) 
 | 미활동 만료 (오래 안 쓰면 끝) | Redis TTL. 재발급마다 다시 늘어난다 |
 | 절대 만료 (계속 써도 끝) | Refresh 토큰 `exp` = authTime + 절대 만료. authTime 을 이어받으므로 늘어나지 않는다 |
 
-### 4-4. 로그아웃: TokenService.revoke
+### 5-4. 로그아웃: TokenService.revoke
 
 ```kotlin
 fun revoke(refreshToken: String, accessToken: String?) {
@@ -372,7 +478,7 @@ private fun denyAccessToken(accessToken: String?) {
 }
 ```
 
-- Access 토큰은 서버에 저장하지 않아 그냥 두면 만료까지 쓸 수 있다. 그래서 `jti` 를 남은 유효 시간 동안 차단 목록에 올린다. 3장 필터의 `isDenied` 가 이 키를 확인한다
+- Access 토큰은 서버에 저장하지 않아 그냥 두면 만료까지 쓸 수 있다. 그래서 `jti` 를 남은 유효 시간 동안 차단 목록에 올린다. 4장 필터의 `isDenied` 가 이 키를 확인한다
 - 토큰이 이미 만료됐거나 잘못돼도 실패로 응답하지 않는다. 로그아웃은 항상 성공해야 한다
 
 #### 이 장의 Kotlin 문법
@@ -391,7 +497,7 @@ private fun denyAccessToken(accessToken: String?) {
 
 ---
 
-## 5. 다음에 볼 것
+## 6. 다음에 볼 것
 
 1. 예제 기능 todo: [TodoController](../src/main/kotlin/com/example/api/todo/controller/TodoController.kt) → [TodoService](../src/main/kotlin/com/example/api/todo/service/TodoService.kt) → [TodoRepository](../src/main/kotlin/com/example/api/domain/repository/TodoRepository.kt)(Kotlin JDSL) → [Todo](../src/main/kotlin/com/example/api/domain/entity/Todo.kt) 엔티티 · [TodoDto](../src/main/kotlin/com/example/api/todo/dto/TodoDto.kt)
 2. 캐시와 Redis: [CacheConfig](../src/main/kotlin/com/example/api/config/CacheConfig.kt), [RedisComponent](../src/main/kotlin/com/example/api/common/component/RedisComponent.kt)
