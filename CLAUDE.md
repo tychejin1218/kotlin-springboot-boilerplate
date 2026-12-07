@@ -2,7 +2,7 @@
 
 Spring Boot API 보일러플레이트 (Kotlin). 구조는 Java 버전 `spring-react-boilerplate/springboot-boilerplate`를 참고했지만, 코드는 Kotlin 공식 코딩 컨벤션과 Spring 공식 Kotlin 가이드(start.spring.io 기본 설정)를 따른다.
 
-- Kotlin 2.3.21 (Spring Boot BOM의 `kotlin.version`과 맞춤) / Java 25 / Spring Boot 4.1.2 / Gradle 9.3.0
+- Kotlin 2.4.21 (Spring Boot BOM의 `kotlin.version`과 맞춤) / Java 25 / Spring Boot 4.2.0 / Gradle 9.3.0
 - MySQL 8.0, Spring Data JPA + Kotlin JDSL, Read/Write DataSource 분리
 
 ## 빌드 & 실행
@@ -11,10 +11,13 @@ Spring Boot API 보일러플레이트 (Kotlin). 구조는 Java 버전 `spring-re
 ./gradlew build          # 컴파일 + ktlint + detekt + 테스트
 ./gradlew ktlintFormat   # 포맷 자동 정렬 (코드 수정 후 항상 실행)
 ./gradlew test           # Testcontainers 사용, Docker 필요
-docker compose up -d && ./gradlew bootRun   # MySQL·Redis·MailHog·MinIO, :9091, context-path /api
+docker compose up -d && ./gradlew bootRun   # MySQL·Redis·MailHog·MinIO, :9091, context-path /api (local 프로파일)
 docker compose --profile monitoring up -d   # Prometheus(9190), Grafana(3001)
 ./gradlew jasyptEncrypt --args="<비밀번호> <평문>"   # yml 의 ENC(...) 값 생성
 ```
+
+- `application.yml` 에는 기본 활성 프로파일이 없다. `local` 은 `build.gradle.kts` 의 `bootRun`·`test` 태스크에서만 켠다. 배포는 `SPRING_PROFILES_ACTIVE` 필수
+- 비밀값(JWT_SECRET, DB_PASSWORD, JASYPT_ENCRYPTOR_PASSWORD 등)은 dev/stg/prd yml 에 기본값 없이 `${ENV_VAR}` 로만 둔다. 목록은 `.env.example`
 
 ## 아키텍처
 

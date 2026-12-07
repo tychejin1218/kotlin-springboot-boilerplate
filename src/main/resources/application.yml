@@ -24,8 +24,9 @@ spring:
       hibernate:
         format_sql: true
         use_sql_comments: true
+  # 기본 활성 프로파일은 두지 않는다. 배포 시 SPRING_PROFILES_ACTIVE(dev/stg/prd)를 반드시 지정하고,
+  # 로컬 bootRun·테스트는 build.gradle.kts 에서 local 을 켠다
   profiles:
-    active: local
     group:
       local: profiles-local, logging-type-console, logging-level-local
       dev: profiles-dev, logging-type-file-absolute, logging-level-dev

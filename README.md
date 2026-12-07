@@ -12,7 +12,7 @@ Java 에서 넘어왔다면 [Java 개발자를 위한 Kotlin 가이드](docs/kot
 
 | 분류 | 기술 |
 |------|------|
-| 언어 / 프레임워크 | Kotlin 2.3.21, Java 25, Spring Boot 4.1.2 (Spring Framework 7, Jackson 3) |
+| 언어 / 프레임워크 | Kotlin 2.4.21, Java 25, Spring Boot 4.2.0 (Spring Framework 7, Jackson 3) |
 | 빌드 | Gradle 9.3.0 (Kotlin DSL) |
 | 데이터베이스 | MySQL 8.0 (Read/Write 분리, `LazyConnectionDataSourceProxy`) |
 | ORM / 쿼리 | Spring Data JPA + [Kotlin JDSL](https://github.com/line/kotlin-jdsl) 3.9.0 |
@@ -112,7 +112,7 @@ docker compose up -d
 ```
 
 Java 보일러플레이트와 같은 포트를 씁니다. 두 프로젝트는 MySQL·Redis·MailHog·MinIO 를 같이 쓰므로 **둘 중 한쪽 compose 만** 띄웁니다.
-Java 쪽 컨테이너가 이미 떠 있으면 이 단계는 건너뛰고 바로 실행하면 됩니다. 스키마(`docker/init.sql`)와 시드 데이터, 로컬 JWT 키가 같아서 FE 를 어느 서버에 붙여도 같은 데이터가 보입니다.
+Java 쪽 컨테이너가 이미 떠 있으면 이 단계는 건너뛰고 바로 실행하면 됩니다. 스키마(`docker/init.sql`)와 시드 데이터가 같아서 FE 를 어느 서버에 붙여도 같은 데이터가 보입니다. 두 서버가 서로의 토큰을 받게 하려면 양쪽에 같은 `JWT_SECRET` 환경변수를 지정합니다.
 
 | 컨테이너 | 포트 | 접속 정보 |
 |---------|------|---------|
@@ -127,7 +127,9 @@ Java 쪽 컨테이너가 이미 떠 있으면 이 단계는 건너뛰고 바로 
 ./gradlew bootRun
 ```
 
-- 기본 프로파일: `local`
+- 프로파일: `bootRun` 은 `local` 로 실행됩니다 (`build.gradle.kts` 에서 지정). `application.yml` 에는 기본 프로파일이 없습니다
+  - 다른 프로파일로 실행: `SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`
+  - jar·컨테이너로 실행할 때는 `SPRING_PROFILES_ACTIVE` 를 반드시 지정합니다 (`java -jar app.jar --spring.profiles.active=prd`)
 - 서버 포트: `9091`
 - Context-path: `/api`
 - 전체 base URL: `http://localhost:9091/api`
@@ -142,6 +144,24 @@ git config core.hooksPath .githooks
 ```
 
 커밋할 때 Kotlin·Gradle 파일이 바뀌었으면 ktlint, detekt 를 돌리고 실패하면 커밋을 막습니다(`.githooks/pre-commit`).
+
+---
+
+## 필수 환경변수
+
+`application.yml` 에는 기본 활성 프로파일이 없습니다. 배포 환경에서는 `SPRING_PROFILES_ACTIVE`(`dev`/`stg`/`prd`)와 아래 값을 반드시 주입합니다. 값이 없으면 애플리케이션이 시작되지 않습니다.
+
+| 환경 변수 | 설명 |
+|---------|------|
+| `SPRING_PROFILES_ACTIVE` | `dev` / `stg` / `prd` |
+| `JWT_SECRET` | JWT 서명 키. 32바이트 이상 랜덤 (예: `openssl rand -base64 48`) |
+| `JASYPT_ENCRYPTOR_PASSWORD` | `ENC(...)` 값 복호화 비밀번호 (`ENC(...)` 값을 쓰는 경우) |
+| `DB_WRITER_JDBC_URL`, `DB_READER_JDBC_URL`, `DB_USERNAME`, `DB_PASSWORD` | DataSource 접속 정보 |
+| `CORS_ALLOWED_ORIGINS`, `REDIS_CLUSTER_NODES`, `MAIL_HOST`, `AWS_S3_BUCKET_NAME` | 그 밖의 필수 값 (아래 표 참고) |
+
+- 변수 목록은 루트의 `.env.example` 에 있습니다. 복사해서 `.env` 로 쓰고 `.env` 는 커밋하지 않습니다 (`.gitignore` 에 포함)
+- local 프로파일은 저장소에 든 더미 기본값(`local-only-dummy-key-...`, Jasypt `local-default`)으로 바로 실행됩니다. 이 값을 배포 환경에 쓰지 않습니다
+- **주의**: 이전에 커밋된 로컬 JWT 키는 git 히스토리에 남아 있습니다. 그 키를 어디서든 실제로 썼다면 폐기하고 새로 발급합니다
 
 ---
 
@@ -174,7 +194,7 @@ src/main/resources/
 |---------|------|------|
 | `DB_WRITER_JDBC_URL`, `DB_READER_JDBC_URL`, `DB_USERNAME`, `DB_PASSWORD` | DataSource 접속 정보 | - |
 | `CORS_ALLOWED_ORIGINS` | CORS 허용 오리진 (쉼표 구분) | - |
-| `JWT_SECRET` | JWT 서명 키 (32바이트 이상). local 은 yml 에 고정 | - |
+| `JWT_SECRET` | JWT 서명 키 (32바이트 이상). local 은 더미 기본값 | - |
 | `JWT_ACCESS_TOKEN_VALIDITY_MS` | Access 토큰 유효 기간. 미활동 만료보다 짧아야 함 | `900000` (15분) |
 | `JWT_SESSION_IDLE_TIMEOUT_MS` | 미활동 만료. Refresh 토큰의 Redis TTL 이며 재발급마다 연장 | `1800000` (30분) |
 | `JWT_SESSION_ABSOLUTE_TIMEOUT_MS` | 최초 로그인 기준 절대 만료 | `43200000` (12시간) |

@@ -4,6 +4,7 @@ main:
     writer-jdbc-url: ${DB_WRITER_JDBC_URL}
     reader-jdbc-url: ${DB_READER_JDBC_URL}
     username: ${DB_USERNAME}
+    # 필수. 환경변수 DB_PASSWORD 로 주입 (평문을 저장소에 커밋하지 않는다)
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_MAXIMUM_POOL_SIZE:10}

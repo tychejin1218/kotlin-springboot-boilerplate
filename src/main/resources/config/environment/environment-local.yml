@@ -16,9 +16,9 @@ springdoc:
     display-request-duration: true
     doc-expansion: none
 
-# JWT (로컬 전용 키. dev/stg/prd 는 JWT_SECRET 환경변수로 주입)
+# JWT. 로컬 전용 더미 키 (dev/stg/prd 는 JWT_SECRET 환경변수 필수)
 jwt:
-  secret: local-jwt-secret-key-must-be-at-least-256-bits-long-for-hs256
+  secret: ${JWT_SECRET:local-only-dummy-key-do-not-use-in-any-deployed-env-0000}
   access-token-validity-ms: 900000  # 15분
 
 spring:
@@ -44,7 +44,8 @@ aws:
     secret-key: minioadmin
     create-bucket-on-startup: true
 
-# Jasypt 로컬 비밀번호 (dev/stg/prd 는 JASYPT_ENCRYPTOR_PASSWORD 환경변수)
+# Jasypt
 jasypt:
   encryptor:
-    password: local-default
+    # 로컬 전용 기본값. 배포 환경에서는 반드시 환경변수로 주입
+    password: ${JASYPT_ENCRYPTOR_PASSWORD:local-default}

@@ -1,10 +1,10 @@
 plugins {
-    // Spring Boot 4.1.2 BOM이 관리하는 Kotlin 버전(kotlin.version)과 맞춘다
-    val kotlinVersion = "2.3.21"
+    // Spring Boot 4.2.0 BOM이 관리하는 Kotlin 버전(kotlin.version)과 맞춘다
+    val kotlinVersion = "2.4.21"
     kotlin("jvm") version kotlinVersion
     kotlin("plugin.spring") version kotlinVersion
     kotlin("plugin.jpa") version kotlinVersion
-    id("org.springframework.boot") version "4.1.2"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("dev.detekt") version "2.0.0-alpha.6"
@@ -57,7 +57,7 @@ dependencies {
     runtimeOnly("com.mysql:mysql-connector-j")
 
     // 설정값 암호화 (ENC(...))
-    implementation("com.github.ulisesbocchio:jasypt-spring-boot-starter:4.0.4")
+    implementation("com.github.ulisesbocchio:jasypt-spring-boot-starter:6.0.0")
 
     // JWT
     val jjwtVersion = "0.12.6"
@@ -98,6 +98,14 @@ tasks.jar {
     enabled = false
 }
 
+// application.yml 에는 기본 프로파일을 두지 않는다 (배포 환경이 실수로 local 로 뜨지 않도록).
+// 로컬 실행(bootRun)과 테스트에서만 local 프로파일을 켠다. 다른 프로파일은 -Dspring.profiles.active 또는 SPRING_PROFILES_ACTIVE 로 덮어쓴다
+val localProfile = System.getenv("SPRING_PROFILES_ACTIVE") ?: System.getProperty("spring.profiles.active") ?: "local"
+
+tasks.bootRun {
+    systemProperty("spring.profiles.active", localProfile)
+}
+
 // 테스트는 항상 실행하고, JaCoCo 리포트/검증만 -Pcoverage 로 제어한다
 // 예) ./gradlew clean test -Pcoverage -PcoverageMinimum=0.6
 val coverageEnabled = project.hasProperty("coverage")
@@ -114,6 +122,8 @@ tasks.test {
     useJUnitPlatform()
     // main() 의 TimeZone.setDefault(UTC) 와 같은 조건으로 테스트한다
     systemProperty("user.timezone", "UTC")
+    // 테스트는 local 프로파일 설정(environment-local.yml 등) 위에 Testcontainers 접속 정보를 덮어쓴다
+    systemProperty("spring.profiles.active", "local")
     if (coverageEnabled) finalizedBy(tasks.jacocoTestReport)
 }
 
@@ -145,6 +155,15 @@ tasks.jacocoTestCoverageVerification {
 // 정적 분석: ktlint(포맷) + detekt(코드 스멜). 설정은 .editorconfig, config/detekt/detekt.yml
 ktlint {
     version = "1.8.0"
+}
+
+// ktlint 도 자신이 빌드된 Kotlin 컴파일러로만 동작한다. Spring BOM 이 올린 Kotlin 버전을 ktlint 실행 classpath 에서만 원래 요청 버전으로 되돌린다
+configurations.matching { it.name.startsWith("ktlint") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin") {
+            useVersion(requested.version!!)
+        }
+    }
 }
 
 detekt {

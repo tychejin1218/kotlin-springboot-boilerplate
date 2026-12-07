@@ -18,6 +18,8 @@ logs/
 # Local settings
 .claude/settings.local.json
 .env
+.env.*
+!.env.example
 
 # OS
 .DS_Store
