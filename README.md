@@ -1,5 +1,7 @@
 # Kotlin Spring Boot 보일러플레이트
 
+[![CI](https://github.com/tychejin1218/kotlin-springboot-boilerplate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tychejin1218/kotlin-springboot-boilerplate/actions/workflows/ci.yml)
+
 백엔드 API 서비스 개발을 위한 Kotlin Spring Boot 보일러플레이트 프로젝트입니다.
 [Java 보일러플레이트](https://github.com/tychejin1218/spring-react-boilerplate)(springboot-boilerplate)와 같은 기능과 API 규격을 Kotlin 컨벤션으로 다시 작성했습니다.
 JWT 인증, Redis 캐시, Read/Write DataSource 분리 등 실무 수준의 설정이 사전 구성되어 있고, `react-boilerplate` 를 그대로 붙일 수 있습니다.
@@ -343,6 +345,8 @@ todo 와 notification 은 서로 엮여 있습니다. todo 를 지우면 `notifi
 ---
 
 ## 빌드
+
+GitHub Actions(`.github/workflows/ci.yml`)가 push 와 PR 마다 아래 전체 빌드를 실행합니다.
 
 ```bash
 # 전체 빌드 (컴파일 + ktlint + detekt + 테스트)

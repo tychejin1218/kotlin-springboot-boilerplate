@@ -71,4 +71,4 @@ Java 개발자용 상세 설명은 `docs/kotlin-for-java-developers.md`, 요청 
 
 ## 커밋
 
-- `git config core.hooksPath .githooks` 를 한 번 해 두면 커밋할 때 `.githooks/pre-commit` 이 ktlint·detekt 를 돌린다. 테스트는 커밋 전에 `./gradlew build` 로 직접 돌린다
+- `git config core.hooksPath .githooks` 를 한 번 해 두면 커밋할 때 `.githooks/pre-commit` 이 ktlint·detekt 를 돌린다. 테스트는 커밋 전에 `./gradlew build` 로 직접 돌리고, push 하면 GitHub Actions(`.github/workflows/ci.yml`)가 같은 빌드를 돌린다
