@@ -13,4 +13,4 @@ paths:
 - 감사 컬럼은 `BaseAudit` 상속 (UTC 기록)
 - 논리 삭제 대상은 `@SQLRestriction("deleted_at IS NULL")`을 붙여 모든 조회에서 제외한다
 - 시간은 UTC. `ApiApplication.main`이 JVM 기본 시간대를 UTC 로 고정하므로 `hibernate.jdbc.time_zone`은 두지 않는다
-- 테이블 DDL 은 `docker/init.sql`에 추가한다 (compose·Testcontainers 공용). 컬럼마다 `COMMENT`, 시각 컬럼은 `(UTC)` 를 적는다
+- 테이블 DDL 은 `docker/init.sql`에 추가한다 (compose·Testcontainers 공용. 네 보일러플레이트 저장소에 같은 파일이 있으므로 함께 고친다). 컬럼마다 `COMMENT`, 시각 컬럼은 `(UTC)` 를 적는다

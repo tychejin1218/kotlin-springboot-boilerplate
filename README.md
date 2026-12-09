@@ -107,14 +107,17 @@ Controller → Service → Repository (Spring Data JPA + Kotlin JDSL) → Databa
 - Java 25
 - Docker / Docker Compose
 
-### 2. Docker 실행 (MySQL + Redis + MailHog + MinIO)
+### 2. Docker 실행 (공용 인프라)
 
 ```bash
 docker compose up -d
 ```
 
-Java 보일러플레이트와 같은 포트를 씁니다. 두 프로젝트는 MySQL·Redis·MailHog·MinIO 를 같이 쓰므로 **둘 중 한쪽 compose 만** 띄웁니다.
-Java 쪽 컨테이너가 이미 떠 있으면 이 단계는 건너뛰고 바로 실행하면 됩니다. 스키마(`docker/init.sql`)와 시드 데이터가 같아서 FE 를 어느 서버에 붙여도 같은 데이터가 보입니다. 두 서버가 서로의 토큰을 받게 하려면 양쪽에 같은 `JWT_SECRET` 환경변수를 지정합니다.
+`docker-compose.yml` 과 `docker/init.sql`, `docker/init-sample.sql` 은 네 보일러플레이트(springboot, spring-webflux, kotlin-springboot, spring-react)가 같은 내용으로 함께 씁니다.
+어느 저장소에서 띄워도 같은 컨테이너를 쓰므로, 이미 떠 있으면 이 단계는 건너뛰고 바로 실행하면 됩니다. 앱 포트는 모두 9091 이라 한 번에 하나만 실행합니다.
+
+이 프로젝트는 [Java 보일러플레이트](https://github.com/tychejin1218/spring-react-boilerplate)와 같은 `boilerplate_db` 를 씁니다. 스키마와 시드 데이터가 같아서 FE 를 어느 서버에 붙여도 같은 데이터가 보입니다. 두 서버가 서로의 토큰을 받게 하려면 양쪽에 같은 `JWT_SECRET` 환경변수를 지정합니다.
+PostgreSQL(5432)과 `sample` DB 는 다른 보일러플레이트용이라 이 프로젝트에서는 쓰지 않습니다.
 
 | 컨테이너 | 포트 | 접속 정보 |
 |---------|------|---------|
@@ -137,7 +140,7 @@ Java 쪽 컨테이너가 이미 떠 있으면 이 단계는 건너뛰고 바로 
 - 전체 base URL: `http://localhost:9091/api`
 - 시드 회원 (비밀번호 모두 `Test1234!`): `user1@example.com`, `user2@example.com`, `admin@example.com`(관리자)
 
-앱까지 컨테이너로 띄우려면 `docker compose --profile app up -d --build` 를 씁니다 (Dockerfile, 비root 실행).
+앱까지 컨테이너로 띄우려면 `docker compose -f docker-compose.yml -f docker-compose.app.yml --profile app up -d --build` 를 씁니다 (Dockerfile, 비root 실행).
 
 ### 4. 커밋 전 검사 연결 (클론 후 한 번)
 
@@ -390,7 +393,7 @@ jwt:
 ## 모니터링
 
 ```bash
-docker compose --profile monitoring up -d
+docker compose -f docker-compose.yml -f docker-compose.app.yml --profile monitoring up -d
 ```
 
 | 항목 | URL |
@@ -412,9 +415,9 @@ Prometheus 는 호스트의 `:9091` 을 수집하므로 앱을 `bootRun` 으로 
 # 컨테이너 + 볼륨 삭제
 docker compose down -v
 
-# 재시작 (init.sql 자동 실행 → 테이블 재생성)
+# 재시작 (init.sql, init-sample.sql 자동 실행 → DB 재생성)
 docker compose up -d
 ```
 
 > `docker/init.sql` 이 MySQL 최초 기동 시 자동으로 실행됩니다. Testcontainers 테스트도 같은 파일로 테이블을 만듭니다.
-> 볼륨을 지우지 않고 스키마만 다시 만들려면 `docker exec -i kotlin-boilerplate-mysql mysql -uroot -proot < docker/init.sql` 을 실행합니다 (테이블을 DROP 후 다시 만들므로 데이터는 지워집니다).
+> 볼륨을 지우지 않고 스키마만 다시 만들려면 `docker exec -i boilerplate-mysql mysql -uroot -proot < docker/init.sql` 을 실행합니다 (테이블을 DROP 후 다시 만들므로 데이터는 지워집니다).

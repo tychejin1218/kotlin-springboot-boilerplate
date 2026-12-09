@@ -1,35 +1,28 @@
-# Java 보일러플레이트와 같은 호스트 포트를 쓴다. 두 프로젝트는 MySQL·Redis·MailHog·MinIO 를 같이 쓰므로
-# 둘 중 한쪽 compose 만 띄운다 (Java 쪽이 이미 떠 있으면 이 파일의 인프라는 띄우지 않는다)
-# docker compose up -d                        : 인프라 (MySQL, Redis, MailHog, MinIO)
-# docker compose --profile app up -d --build  : 인프라 + 앱 컨테이너
-# docker compose --profile monitoring up -d   : 인프라 + Prometheus(9190), Grafana(3001)
-services:
-  app:
-    profiles: [app]
-    build: .
-    container_name: kotlin-boilerplate-app
-    environment:
-      SPRING_PROFILES_ACTIVE: local
-      # local 프로파일은 localhost 를 가리키므로 컨테이너 안에서는 compose 서비스 이름으로 바꾼다
-      MAIN_DATASOURCE_WRITER_JDBC_URL: jdbc:mysql://mysql:3306/boilerplate_db?serverTimezone=UTC&characterEncoding=UTF-8
-      MAIN_DATASOURCE_READER_JDBC_URL: jdbc:mysql://mysql:3306/boilerplate_db?serverTimezone=UTC&characterEncoding=UTF-8
-      SPRING_DATA_REDIS_HOST: redis
-      SPRING_DATA_REDIS_PORT: 6379
-      SPRING_MAIL_HOST: mailhog
-      SPRING_MAIL_PORT: 1025
-      # [예제: file-upload] Presigned URL 에 이 주소가 들어가므로 브라우저 업로드는 호스트에서 bootRun 으로 띄웠을 때만 된다
-      AWS_S3_ENDPOINT: http://minio:9000
-    ports:
-      - "9091:9091"
-    depends_on:
-      - mysql
-      - redis
-      - mailhog
-      - minio  # [예제: file-upload]
+# 네 보일러플레이트가 함께 쓰는 로컬 인프라.
+# 이 파일과 docker/init.sql, docker/init-sample.sql 은 네 저장소에서 내용이 같다. 한쪽을 고치면 나머지도 같이 고친다.
+#   springboot-boilerplate, spring-webflux-boilerplate,
+#   kotlin-springboot-boilerplate, spring-react-boilerplate/springboot-boilerplate
+#
+# compose 프로젝트 이름이 같아서 어느 저장소에서 띄워도 같은 컨테이너와 볼륨을 쓴다.
+# 한 번 띄워 두면 네 프로젝트 모두 local 프로파일로 바로 실행된다 (앱 포트는 모두 9091 이라 한 번에 하나만 실행).
+#
+#   docker compose up -d    : 인프라 실행
+#   docker compose down     : 종료 (데이터 유지)
+#   docker compose down -v  : 종료 + 데이터 삭제 (스키마와 시드 데이터를 다시 만들 때)
+#
+# | 서비스     | 포트        | 쓰는 프로젝트                                       |
+# |------------|-------------|-----------------------------------------------------|
+# | MySQL      | 3306        | springboot(sample), kotlin·spring-react(boilerplate_db) |
+# | PostgreSQL | 5432        | webflux(app)                                        |
+# | Redis      | 6379        | 전체                                                |
+# | MailHog    | 1025, 8025  | kotlin, spring-react                                |
+# | MinIO      | 9000, 9001  | kotlin, spring-react                                |
+name: boilerplate
 
+services:
   mysql:
     image: mysql:8.0
-    container_name: kotlin-boilerplate-mysql
+    container_name: boilerplate-mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: boilerplate_db
@@ -39,29 +32,62 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql  # 최초 실행 시에만 적용
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+      # 최초 실행 시에만 적용: boilerplate_db 테이블과 sample DB 를 만들고 시드 데이터를 넣는다
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-boilerplate_db.sql:ro
+      - ./docker/init-sample.sql:/docker-entrypoint-initdb.d/02-sample.sql:ro
+    # skip-character-set-client-handshake: 초기화 스크립트의 한글 시드 데이터가 깨지지 않게 한다
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # 스키마는 webflux 앱이 기동할 때 Flyway 로 만든다
+  postgres:
+    image: postgres:latest
+    container_name: boilerplate-postgres
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7.0
-    container_name: kotlin-boilerplate-redis
+    container_name: boilerplate-redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   mailhog:
     image: mailhog/mailhog
-    container_name: kotlin-boilerplate-mailhog
+    container_name: boilerplate-mailhog
     ports:
       - "1025:1025"  # SMTP
       - "8025:8025"  # 웹 UI (http://localhost:8025)
 
-  # [예제: file-upload] 파일 업로드 예제를 지우면 minio 서비스와 minio_data 볼륨도 지운다
   minio:
     # minio/minio 공개 이미지는 배포가 중단되어 Chainguard 가 같은 바이너리로 빌드한 이미지를 쓴다 (latest 만 무료)
     image: cgr.dev/chainguard/minio:latest
-    container_name: kotlin-boilerplate-minio
+    container_name: boilerplate-minio
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
@@ -71,37 +97,15 @@ services:
     volumes:
       - minio_data:/data
     command: server /data --console-address ":9001"
-
-  prometheus:
-    profiles: [monitoring]
-    image: prom/prometheus:v3.5.0
-    container_name: kotlin-boilerplate-prometheus
-    ports:
-      - "9190:9090"  # http://localhost:9190
-    volumes:
-      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    extra_hosts:
-      - "host.docker.internal:host-gateway"  # Linux 에서도 호스트의 앱(9091)을 수집한다
-
-  grafana:
-    profiles: [monitoring]
-    image: grafana/grafana:12.1.1
-    container_name: kotlin-boilerplate-grafana
-    environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
-    ports:
-      - "3001:3000"  # http://localhost:3001 (admin / admin)
-    volumes:
-      - ./docker/grafana/provisioning:/etc/grafana/provisioning  # Prometheus 데이터 소스 자동 등록
-      - grafana_data:/var/lib/grafana
-    depends_on:
-      - prometheus
+    healthcheck:
+      # 이미지에 curl 이 없으므로 내장된 mc 로 준비 상태를 확인한다
+      test: ["CMD-SHELL", "mc alias set local http://localhost:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\" >/dev/null && mc ready local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   mysql_data:
+  postgres_data:
   redis_data:
   minio_data:
-  prometheus_data:
-  grafana_data:
