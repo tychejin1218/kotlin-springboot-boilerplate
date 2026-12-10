@@ -32,7 +32,7 @@ jobs:
           java-version: "25"
 
       - name: Set up Gradle (캐시 포함)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # 통합 테스트는 Testcontainers 로 MySQL, Redis 를 직접 띄운다 (러너에 Docker 기본 포함)
       - name: Build
