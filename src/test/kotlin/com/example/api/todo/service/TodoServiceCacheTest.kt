@@ -4,7 +4,7 @@ import com.example.api.common.type.RedisKeys
 import com.example.api.config.CacheConfig
 import com.example.api.domain.entity.Member
 import com.example.api.domain.repository.MemberRepository
-import com.example.api.support.IntegrationTest
+import com.example.api.support.IntegrationTestSupport
 import com.example.api.todo.dto.TodoCreateRequest
 import com.example.api.todo.dto.TodoListRequest
 import org.assertj.core.api.Assertions.assertThat
@@ -23,7 +23,7 @@ class TodoServiceCacheTest(
     @Autowired private val memberRepository: MemberRepository,
     @Autowired private val redisTemplate: StringRedisTemplate,
     @Autowired private val jdbcTemplate: JdbcTemplate,
-) : IntegrationTest() {
+) : IntegrationTestSupport() {
     private val email = "cache-${UUID.randomUUID()}@test.com"
     private val cachePattern = "${RedisKeys.CACHE_PREFIX}${CacheConfig.TODO_LIST}:*"
 

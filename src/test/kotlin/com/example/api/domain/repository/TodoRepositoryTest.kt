@@ -2,7 +2,7 @@ package com.example.api.domain.repository
 
 import com.example.api.domain.entity.Member
 import com.example.api.domain.entity.Todo
-import com.example.api.support.IntegrationTest
+import com.example.api.support.IntegrationTestSupport
 import jakarta.persistence.EntityManager
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -20,7 +20,7 @@ class TodoRepositoryTest(
     @Autowired private val memberRepository: MemberRepository,
     @Autowired private val entityManager: EntityManager,
     @Autowired private val jdbcTemplate: JdbcTemplate,
-) : IntegrationTest() {
+) : IntegrationTestSupport() {
     private lateinit var owner: Member
     private lateinit var other: Member
 

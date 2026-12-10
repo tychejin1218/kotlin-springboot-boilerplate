@@ -1,6 +1,6 @@
 package com.example.api.config
 
-import com.example.api.support.IntegrationTest
+import com.example.api.support.IntegrationTestSupport
 import com.zaxxer.hikari.HikariDataSource
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -18,7 +18,7 @@ class MainDataSourceConfigTest
         private val jdbcTemplate: JdbcTemplate,
         @Qualifier("writerDataSource") private val writer: HikariDataSource,
         @Qualifier("readerDataSource") private val reader: HikariDataSource,
-    ) : IntegrationTest() {
+    ) : IntegrationTestSupport() {
         @Test
         fun `readOnly 트랜잭션은 Reader 풀의 커넥션을 사용한다`() {
             transaction(readOnly = true) {

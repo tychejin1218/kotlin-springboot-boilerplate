@@ -1,6 +1,6 @@
 package com.example.api.common.component
 
-import com.example.api.support.IntegrationTest
+import com.example.api.support.IntegrationTestSupport
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -9,7 +9,7 @@ import java.util.UUID
 
 class RedisComponentTest(
     @Autowired private val redisComponent: RedisComponent,
-) : IntegrationTest() {
+) : IntegrationTestSupport() {
     private val key = "TEST:${UUID.randomUUID()}"
 
     @Test

@@ -1,6 +1,6 @@
 package com.example.api
 
-import com.example.api.support.IntegrationTest
+import com.example.api.support.IntegrationTestSupport
 import com.jayway.jsonpath.JsonPath
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
@@ -21,7 +21,7 @@ import java.time.Duration
 @AutoConfigureMockMvc
 class ExampleFeatureFlowTest(
     @Autowired private val mockMvc: MockMvc,
-) : IntegrationTest() {
+) : IntegrationTestSupport() {
     @Test
     fun `관리자만 회원 목록을 조회할 수 있다`() {
         mockMvc.get("/admin/members") { bearer(login("admin@example.com")) }.andExpect {

@@ -1,6 +1,6 @@
 package com.example.api
 
-import com.example.api.support.IntegrationTest
+import com.example.api.support.IntegrationTestSupport
 import com.linecorp.kotlinjdsl.support.spring.data.jpa.repository.KotlinJdslJpqlExecutor
 import com.ulisesbocchio.jasyptspringboot.EncryptablePropertySource
 import org.assertj.core.api.Assertions.assertThat
@@ -16,7 +16,7 @@ import kotlin.test.assertIs
 class ApiApplicationTest(
     @Autowired private val dataSource: DataSource,
     @Autowired private val context: ApplicationContext,
-) : IntegrationTest() {
+) : IntegrationTestSupport() {
     @Test
     fun `컨텍스트가 로드되고 기본 DataSource 는 Read-Write 라우팅 프록시다`() {
         assertIs<LazyConnectionDataSourceProxy>(dataSource)

@@ -19,7 +19,7 @@ import org.testcontainers.utility.MountableFile
  */
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
-abstract class IntegrationTest {
+abstract class IntegrationTestSupport {
     @MockkBean(relaxed = true)
     protected lateinit var emailService: EmailService
 

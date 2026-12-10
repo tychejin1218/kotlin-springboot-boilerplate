@@ -1,6 +1,6 @@
 package com.example.api.auth
 
-import com.example.api.support.IntegrationTest
+import com.example.api.support.IntegrationTestSupport
 import com.jayway.jsonpath.JsonPath
 import io.mockk.slot
 import io.mockk.verify
@@ -21,7 +21,7 @@ import java.util.UUID
 @AutoConfigureMockMvc
 class AuthFlowTest(
     @Autowired private val mockMvc: MockMvc,
-) : IntegrationTest() {
+) : IntegrationTestSupport() {
     @Test
     fun `가입하고 메일 링크로 인증하면 바로 로그인 상태가 되고 내 정보를 조회할 수 있다`() {
         val email = uniqueEmail()
