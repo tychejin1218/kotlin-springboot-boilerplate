@@ -28,7 +28,7 @@ class RateLimitInterceptorTest {
 
         assertThat(interceptor().preHandle(request(), response, Any())).isFalse()
         assertThat(response.status).isEqualTo(429)
-        assertThat(response.contentAsString).contains("\"statusCode\":\"SYSTEM_RATE_LIMIT_EXCEEDED\"")
+        assertThat(response.contentAsString).contains(""""statusCode":"SYSTEM_RATE_LIMIT_EXCEEDED"""")
     }
 
     @Test

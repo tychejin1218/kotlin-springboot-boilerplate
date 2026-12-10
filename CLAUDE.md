@@ -2,7 +2,7 @@
 
 Spring Boot API 보일러플레이트 (Kotlin). 구조는 Java 버전 `spring-react-boilerplate/springboot-boilerplate`를 참고했지만, 코드는 Kotlin 공식 코딩 컨벤션과 Spring 공식 Kotlin 가이드(start.spring.io 기본 설정)를 따른다.
 
-- Kotlin 2.4.21 (Spring Boot BOM의 `kotlin.version`과 맞춤) / Java 25 / Spring Boot 4.2.0 / Gradle 9.3.0
+- Kotlin 2.4.21 (Spring Boot BOM의 `kotlin.version`과 맞춤) / Java 25 / Spring Boot 4.2.0 / Gradle 9.9.3
 - MySQL 8.0, Spring Data JPA + Kotlin JDSL, Read/Write DataSource 분리
 
 ## 빌드 & 실행

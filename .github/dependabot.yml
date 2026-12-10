@@ -12,6 +12,9 @@ updates:
       day: monday
       time: "09:00"
       timezone: Asia/Seoul
+    ignore:
+      # Kotlin 은 Spring Boot BOM 의 kotlin.version 과 맞춘다. Spring Boot 를 올릴 때 함께 올린다
+      - dependency-name: "org.jetbrains.kotlin*"
     groups:
       gradle-minor-patch:
         update-types:

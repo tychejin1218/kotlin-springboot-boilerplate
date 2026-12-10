@@ -1,6 +1,6 @@
 plugins {
     // Spring Boot 4.2.0 BOM이 관리하는 Kotlin 버전(kotlin.version)과 맞춘다
-    val kotlinVersion = "2.5.0"
+    val kotlinVersion = "2.4.21"
     kotlin("jvm") version kotlinVersion
     kotlin("plugin.spring") version kotlinVersion
     kotlin("plugin.jpa") version kotlinVersion

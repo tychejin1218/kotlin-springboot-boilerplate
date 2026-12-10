@@ -15,7 +15,7 @@ Java 에서 넘어왔다면 [Java 개발자를 위한 Kotlin 가이드](docs/kot
 | 분류 | 기술 |
 |------|------|
 | 언어 / 프레임워크 | Kotlin 2.4.21, Java 25, Spring Boot 4.2.0 (Spring Framework 7, Jackson 3) |
-| 빌드 | Gradle 9.3.0 (Kotlin DSL) |
+| 빌드 | Gradle 9.9.3 (Kotlin DSL) |
 | 데이터베이스 | MySQL 8.0 (Read/Write 분리, `LazyConnectionDataSourceProxy`) |
 | ORM / 쿼리 | Spring Data JPA + [Kotlin JDSL](https://github.com/line/kotlin-jdsl) 3.9.0 |
 | 캐시 | Redis 7.0 (로컬: 단일 노드, dev/stg/prd: 클러스터) |
@@ -26,7 +26,7 @@ Java 에서 넘어왔다면 [Java 개발자를 위한 Kotlin 가이드](docs/kot
 | API 문서 | SpringDoc OpenAPI 3.2.0 (Swagger UI, local/dev/stg 만 활성) |
 | 모니터링 | Actuator + Micrometer Prometheus, Prometheus/Grafana (compose) |
 | 테스트 | JUnit 5, MockMvc Kotlin DSL, MockK/springmockk, Testcontainers |
-| 코드 품질 | ktlint 1.8.0 + detekt 2.0.0-alpha.6 + JaCoCo |
+| 코드 품질 | ktlint 1.8.0 + detekt 2.0.0-alpha.7 + JaCoCo |
 
 ---
 
