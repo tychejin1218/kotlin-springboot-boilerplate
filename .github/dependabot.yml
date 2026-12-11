@@ -13,7 +13,11 @@ updates:
       time: "09:00"
       timezone: Asia/Seoul
     ignore:
-      # Kotlin 은 Spring Boot BOM 의 kotlin.version 과 맞춘다. Spring Boot 를 올릴 때 함께 올린다
+      # Kotlin 은 Spring Boot BOM 의 kotlin.version 과 맞춘다. Spring Boot 를 올릴 때 함께 올린다.
+      # Dependabot 은 kotlin("jvm") 형태의 플러그인을 jvm, plugin.spring, plugin.jpa 라는 이름으로 인식한다
+      - dependency-name: "jvm"
+      - dependency-name: "plugin.spring"
+      - dependency-name: "plugin.jpa"
       - dependency-name: "org.jetbrains.kotlin*"
     groups:
       gradle-minor-patch:
