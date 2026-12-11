@@ -1,6 +1,6 @@
 plugins {
     // Spring Boot 4.2.0 BOM이 관리하는 Kotlin 버전(kotlin.version)과 맞춘다
-    val kotlinVersion = "2.4.21"
+    val kotlinVersion = "2.5.0"
     kotlin("jvm") version kotlinVersion
     kotlin("plugin.spring") version kotlinVersion
     kotlin("plugin.jpa") version kotlinVersion
@@ -66,7 +66,7 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jjwtVersion")
 
     // AWS S3 Presigned URL [예제: file-upload]
-    implementation("software.amazon.awssdk:s3:2.60.0")
+    implementation("software.amazon.awssdk:s3:2.60.1")
 
     // Kotlin JDSL: 타입 안전한 JPQL 쿼리 (동적 쿼리 포함). Spring Boot 4 는 boot4-support 모듈을 쓴다
     val kotlinJdslVersion = "3.10.0"
