@@ -19,11 +19,11 @@ Java 에서 넘어왔다면 [Java 개발자를 위한 Kotlin 가이드](docs/kot
 | 데이터베이스 | MySQL 8.0 (Read/Write 분리, `LazyConnectionDataSourceProxy`) |
 | ORM / 쿼리 | Spring Data JPA + [Kotlin JDSL](https://github.com/line/kotlin-jdsl) 3.9.0 |
 | 캐시 | Redis 7.0 (로컬: 단일 노드, dev/stg/prd: 클러스터) |
-| 인증 | JWT (JJWT 0.12.6) + Spring Security |
+| 인증 | JWT (JJWT 0.13.0) + Spring Security |
 | 메일 | Spring Mail (로컬: MailHog) |
-| 설정 암호화 | Jasypt 4.0.4 (PBEWITHHMACSHA512ANDAES_256) |
+| 설정 암호화 | Jasypt 6.0.0 (PBEWITHHMACSHA512ANDAES_256) |
 | 파일 스토리지 | AWS S3 (로컬: MinIO, 운영: IAM Role 기반 DefaultCredentialsProvider) |
-| API 문서 | SpringDoc OpenAPI 3.2.0 (Swagger UI, local/dev/stg 만 활성) |
+| API 문서 | SpringDoc OpenAPI 3.2.1 (Swagger UI, local/dev/stg 만 활성) |
 | 모니터링 | Actuator + Micrometer Prometheus, Prometheus/Grafana (compose) |
 | 테스트 | JUnit 5, MockMvc Kotlin DSL, MockK/springmockk, Testcontainers |
 | 코드 품질 | ktlint 1.8.0 + detekt 2.0.0-alpha.7 + JaCoCo |
@@ -152,24 +152,6 @@ git config core.hooksPath .githooks
 
 ---
 
-## 필수 환경변수
-
-`application.yml` 에는 기본 활성 프로파일이 없습니다. 배포 환경에서는 `SPRING_PROFILES_ACTIVE`(`dev`/`stg`/`prd`)와 아래 값을 반드시 주입합니다. 값이 없으면 애플리케이션이 시작되지 않습니다.
-
-| 환경 변수 | 설명 |
-|---------|------|
-| `SPRING_PROFILES_ACTIVE` | `dev` / `stg` / `prd` |
-| `JWT_SECRET` | JWT 서명 키. 32바이트 이상 랜덤 (예: `openssl rand -base64 48`) |
-| `JASYPT_ENCRYPTOR_PASSWORD` | `ENC(...)` 값 복호화 비밀번호 (`ENC(...)` 값을 쓰는 경우) |
-| `DB_WRITER_JDBC_URL`, `DB_READER_JDBC_URL`, `DB_USERNAME`, `DB_PASSWORD` | DataSource 접속 정보 |
-| `CORS_ALLOWED_ORIGINS`, `REDIS_CLUSTER_NODES`, `MAIL_HOST`, `AWS_S3_BUCKET_NAME` | 그 밖의 필수 값 (아래 표 참고) |
-
-- 변수 목록은 루트의 `.env.example` 에 있습니다. 복사해서 `.env` 로 쓰고 `.env` 는 커밋하지 않습니다 (`.gitignore` 에 포함)
-- local 프로파일은 저장소에 든 더미 기본값(`local-only-dummy-key-...`, Jasypt `local-default`)으로 바로 실행됩니다. 이 값을 배포 환경에 쓰지 않습니다
-- **주의**: 이전에 커밋된 로컬 JWT 키는 git 히스토리에 남아 있습니다. 그 키를 어디서든 실제로 썼다면 폐기하고 새로 발급합니다
-
----
-
 ## 환경 변수 / 프로파일
 
 애플리케이션은 4개의 프로파일을 지원합니다.
@@ -192,6 +174,22 @@ src/main/resources/
     └── environment/
         └── environment-{profile}.yml       # CORS, JWT, Redis, 메일, S3, SpringDoc, Jasypt
 ```
+
+**필수 환경변수**
+
+`application.yml` 에는 기본 활성 프로파일이 없습니다. 배포 환경에서는 `SPRING_PROFILES_ACTIVE`(`dev`/`stg`/`prd`)와 아래 값을 반드시 주입합니다. 값이 없으면 애플리케이션이 시작되지 않습니다.
+
+| 환경 변수 | 설명 |
+|---------|------|
+| `SPRING_PROFILES_ACTIVE` | `dev` / `stg` / `prd` |
+| `JWT_SECRET` | JWT 서명 키. 32바이트 이상 랜덤 (예: `openssl rand -base64 48`) |
+| `JASYPT_ENCRYPTOR_PASSWORD` | `ENC(...)` 값 복호화 비밀번호 (`ENC(...)` 값을 쓰는 경우) |
+| `DB_WRITER_JDBC_URL`, `DB_READER_JDBC_URL`, `DB_USERNAME`, `DB_PASSWORD` | DataSource 접속 정보 |
+| `CORS_ALLOWED_ORIGINS`, `REDIS_CLUSTER_NODES`, `MAIL_HOST`, `AWS_S3_BUCKET_NAME` | 그 밖의 필수 값 (아래 표 참고) |
+
+- 변수 목록은 루트의 `.env.example` 에 있습니다. 복사해서 `.env` 로 쓰고 `.env` 는 커밋하지 않습니다 (`.gitignore` 에 포함)
+- local 프로파일은 저장소에 든 더미 기본값(`local-only-dummy-key-...`, Jasypt `local-default`)으로 바로 실행됩니다. 이 값을 배포 환경에 쓰지 않습니다
+- **주의**: 이전에 커밋된 로컬 JWT 키는 git 히스토리에 남아 있습니다. 그 키를 어디서든 실제로 썼다면 폐기하고 새로 발급합니다
 
 **주요 환경 변수** (dev/stg/prd)
 
