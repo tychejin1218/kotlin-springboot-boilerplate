@@ -15,7 +15,7 @@ JWT 인증, Redis 캐시, Read/Write DataSource 분리 등 실무 수준의 설�
 | 언어 / 프레임워크 | Kotlin 2.4.21, Java 25, Spring Boot 4.2.0 (Spring Framework 7, Jackson 3) |
 | 빌드 | Gradle 9.9.3 (Kotlin DSL) |
 | 데이터베이스 | MySQL 8.0 (Read/Write 분리, `LazyConnectionDataSourceProxy`) |
-| ORM / 쿼리 | Spring Data JPA + [Kotlin JDSL](https://github.com/line/kotlin-jdsl) 3.9.0 |
+| ORM / 쿼리 | Spring Data JPA + [Kotlin JDSL](https://github.com/line/kotlin-jdsl) 3.10.0 |
 | 캐시 | Redis 7.0 (로컬: 단일 노드, dev/stg/prd: 클러스터) |
 | 인증 | JWT (JJWT 0.13.0) + Spring Security |
 | 메일 | Spring Mail (로컬: MailHog) |

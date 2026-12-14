@@ -1,5 +1,5 @@
 # Stage 1: 빌드 (테스트·정적 분석은 CI 에서 ./gradlew build 로 돌리고 여기서는 jar 만 만든다)
-FROM gradle:9.3.0-jdk25-alpine AS build
+FROM gradle:9.9.3-jdk25-alpine AS build
 WORKDIR /app
 COPY settings.gradle.kts build.gradle.kts .editorconfig ./
 COPY config ./config
