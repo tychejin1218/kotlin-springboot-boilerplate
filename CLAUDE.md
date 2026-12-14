@@ -1,4 +1,4 @@
-## 프로젝트 개요
+# kotlin-springboot-boilerplate
 
 Spring Boot API 보일러플레이트 (Kotlin). 구조는 Java 버전 `spring-react-boilerplate/springboot-boilerplate`를 참고했지만, 코드는 Kotlin 공식 코딩 컨벤션과 Spring 공식 Kotlin 가이드(start.spring.io 기본 설정)를 따른다.
 
@@ -30,7 +30,7 @@ Controller → Service → Repository(Spring Data JPA + Kotlin JDSL) → Databas
 - 조회 서비스 메서드는 `@Transactional(readOnly = true)` → Reader DB, 변경은 `@Transactional` → Writer DB
 - JPA·Kotlin JDSL·트랜잭션 매니저는 Spring Boot 자동 구성을 쓴다. `MainDataSourceConfig`는 라우팅 DataSource만 정의한다
 
-## Kotlin 작성 규칙
+## 코드 작성 규칙
 
 Java 보일러플레이트에서 넘어올 때 바뀌는 점:
 
@@ -60,7 +60,7 @@ Java 보일러플레이트에서 넘어올 때 바뀌는 점:
 - 요청 DTO 검증: `@field:` 없이 `@NotBlank(message = "...")` 사용 (`-Xannotation-default-target=param-property`, start.spring.io 기본값). 메시지는 오류 응답에 그대로 노출된다
 - 예제 기능(todo, 파일 업로드, notification, admin)이 공통 파일에 등록되는 곳에는 `[예제: 기능]` 주석을 붙이고, README 의 "예제 기능 제거 방법" 표를 함께 고친다
 
-## 세부 규칙
+## 상세 규칙 (`.claude/rules/`)
 
 `.claude/rules/` 의 규칙은 해당 경로의 파일을 다룰 때 자동으로 읽힌다.
 
