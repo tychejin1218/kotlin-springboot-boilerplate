@@ -60,6 +60,24 @@ Java 보일러플레이트에서 넘어올 때 바뀌는 점:
 - 요청 DTO 검증: `@field:` 없이 `@NotBlank(message = "...")` 사용 (`-Xannotation-default-target=param-property`, start.spring.io 기본값). 메시지는 오류 응답에 그대로 노출된다
 - 예제 기능(todo, 파일 업로드, notification, admin)이 공통 파일에 등록되는 곳에는 `[예제: 기능]` 주석을 붙이고, README 의 "예제 기능 제거 방법" 표를 함께 고친다
 
+## Claude Code 자동화 도구
+
+### 스킬 (`/xxx`)
+
+| 스킬 | 역할 |
+|------|------|
+| `/crud <Entity 파일>` | `crud-generator` 에이전트로 DTO·Repository·Service·Controller·테스트 생성 |
+| `/check [파일명]` | ktlint 포맷 정렬 + ktlint/detekt 정적 분석 |
+| `/test <클래스명>` | 테스트 코드 생성 (Service 단위, Controller 슬라이스, Repository 통합, 흐름 테스트) |
+
+코드 리뷰, 설명, 리팩토링, ControllerDocs 추가는 스킬 없이 말로 요청한다. 기준은 이 문서와 `.claude/rules/` 가 자동으로 로드된다.
+
+### 에이전트 — 대화 맥락에 따라 자동 호출
+
+| 에이전트 | 자동 호출 트리거 |
+|---------|---------------|
+| `debugger` | 에러 메시지·스택 트레이스 공유 시 |
+
 ## 상세 규칙 (`.claude/rules/`)
 
 `.claude/rules/` 의 규칙은 해당 경로의 파일을 다룰 때 자동으로 읽힌다.
