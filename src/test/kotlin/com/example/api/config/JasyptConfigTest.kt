@@ -4,7 +4,6 @@ import com.ulisesbocchio.jasyptspringbootstarter.JasyptSpringBootAutoConfigurati
 import org.assertj.core.api.Assertions.assertThat
 import org.jasypt.exceptions.EncryptionOperationNotPossibleException
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 
@@ -22,12 +21,16 @@ class JasyptConfigTest {
     }
 
     @Test
-    fun `다른 비밀번호로는 복호화할 수 없다`() {
+    fun `다른 비밀번호로는 원문을 얻을 수 없다`() {
         val encrypted = encryptor.encrypt(PLAIN)
 
-        assertThrows<EncryptionOperationNotPossibleException> {
-            JasyptConfig().jasyptStringEncryptor("wrong-password").decrypt(encrypted)
-        }
+        // AES-CBC 는 틀린 키로 풀어도 마지막 블록의 패딩이 우연히 맞으면(약 1/256) 예외 없이 깨진 문자열을 돌려준다.
+        // 그래서 "항상 예외"가 아니라 "예외가 나거나, 나와도 원문과 다르다"를 확인한다
+        val result = runCatching { JasyptConfig().jasyptStringEncryptor("wrong-password").decrypt(encrypted) }
+
+        result
+            .onSuccess { assertThat(it).isNotEqualTo(PLAIN) }
+            .onFailure { assertThat(it).isInstanceOf(EncryptionOperationNotPossibleException::class.java) }
     }
 
     @Test
