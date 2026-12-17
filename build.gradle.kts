@@ -6,7 +6,7 @@ plugins {
     kotlin("plugin.jpa") version kotlinVersion
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
-    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     id("dev.detekt") version "2.0.0-alpha.7"
     jacoco
 }
@@ -66,7 +66,7 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jjwtVersion")
 
     // AWS S3 Presigned URL [예제: file-upload]
-    implementation("software.amazon.awssdk:s3:2.60.1")
+    implementation("software.amazon.awssdk:s3:2.60.4")
 
     // Kotlin JDSL: 타입 안전한 JPQL 쿼리 (동적 쿼리 포함). Spring Boot 4 는 boot4-support 모듈을 쓴다
     val kotlinJdslVersion = "3.10.0"
