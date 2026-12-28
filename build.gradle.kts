@@ -4,7 +4,7 @@ plugins {
     kotlin("jvm") version kotlinVersion
     kotlin("plugin.spring") version kotlinVersion
     kotlin("plugin.jpa") version kotlinVersion
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     id("dev.detekt") version "2.0.0-alpha.7"
@@ -46,7 +46,7 @@ dependencies {
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
     // SpringDoc OpenAPI (Swagger UI). local/dev/stg 에서만 켠다 (application.yml 기본값은 꺼짐)
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
 
     // Kotlin
     implementation("org.jetbrains.kotlin:kotlin-reflect")
@@ -57,7 +57,7 @@ dependencies {
     runtimeOnly("com.mysql:mysql-connector-j")
 
     // 설정값 암호화 (ENC(...))
-    implementation("com.github.ulisesbocchio:jasypt-spring-boot-starter:6.0.0")
+    implementation("com.github.ulisesbocchio:jasypt-spring-boot-starter:6.1.1")
 
     // JWT
     val jjwtVersion = "0.13.0"
@@ -66,7 +66,7 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jjwtVersion")
 
     // AWS S3 Presigned URL [예제: file-upload]
-    implementation("software.amazon.awssdk:s3:2.60.4")
+    implementation("software.amazon.awssdk:s3:2.61.7")
 
     // Kotlin JDSL: 타입 안전한 JPQL 쿼리 (동적 쿼리 포함). Spring Boot 4 는 boot4-support 모듈을 쓴다
     val kotlinJdslVersion = "3.10.0"
